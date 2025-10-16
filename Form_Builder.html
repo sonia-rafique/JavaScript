@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dynamic Form Builder</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: white;
+            padding: 20px;
+        }
+
+        .form-builder {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+        }
+
+        .field-controls {
+            background-color: #f0f8ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .field-controls button {
+            margin: 10px;
+            background-color: #007bff;
+            border: none;
+        }
+
+        .dynamic-form {
+            margin-top: 20px;
+            padding: 20px;
+            border: 2px dashed #007bff;
+            border-radius: 5px;
+            min-height: 200px;
+            background: #fdfdfd;
+        }
+
+        .form-field {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+
+        .invalid-field {
+            border: 2px solid #dc3545 !important;
+            background-color: #f8d7da;
+        }
+
+        .field-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .remove-btn {
+            background: #dc3545;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 2px 8px;
+            cursor: pointer;
+        }
+
+        .form-control {
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="form-builder">
+        <div class="text-center mb-4">
+            <h1 class="display-5 text-primary">Dynamic Form Builder</h1>
+            <p class="lead">Create custom forms with validation</p>
+        </div>
+
+        <div class="field-controls">
+            <h5 class="mb-3">Add Form Fields</h5>
+            <button type="button" class="btn btn-primary" onclick="addField('text')">Add Text Field</button>
+            <button type="button" class="btn btn-primary" onclick="addField('email')">Add Email Field</button>
+            <button type="button" class="btn btn-primary" onclick="addField('dropdown')">Add Dropdown</button>
+        </div>
+
+        <div class="dynamic-form" id="dynamicForm">
+            <p class="text-muted text-center">Your form fields will appear here</p>
+        </div>
+
+        <div class="text-center mt-4">
+            <button type="button" class="btn btn-primary btn-lg" onclick="validateForm()">Submit Form</button>
+            <button type="button" class="btn btn-secondary btn-lg" onclick="resetForm()">Reset Form</button>
+        </div>
+
+        <div class="mt-4" id="validationResults"></div>
+    </div>
+
+    <script>
+        var fieldCount = 0;
+
+        function addField(fieldType) {
+            fieldCount++;
+            var fieldContainer = document.createElement('div');
+            fieldContainer.className = 'form-field';
+            fieldContainer.id = 'field-' + fieldCount;
+
+            var fieldHeader = document.createElement('div');
+            fieldHeader.className = 'field-header';
+
+            var fieldLabel = document.createElement('label');
+            fieldLabel.className = 'form-label';
+
+            var removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'remove-btn';
+            removeButton.innerHTML = '×';
+            removeButton.onclick = function () {
+                document.getElementById('dynamicForm').removeChild(fieldContainer);
+            };
+
+            var inputElement;
+
+            switch (fieldType) {
+                case 'text':
+                    inputElement = document.createElement('input');
+                    inputElement.type = 'text';
+                    inputElement.className = 'form-control';
+                    inputElement.placeholder = 'Enter text';
+                    inputElement.setAttribute('data-field-type', 'text');
+                    fieldLabel.textContent = 'Text Field ' + fieldCount;
+                    break;
+
+                case 'email':
+                    inputElement = document.createElement('input');
+                    inputElement.type = 'email';
+                    inputElement.className = 'form-control';
+                    inputElement.placeholder = 'Enter email address';
+                    inputElement.setAttribute('data-field-type', 'email');
+                    fieldLabel.textContent = 'Email Field ' + fieldCount;
+                    break;
+
+                case 'dropdown':
+                    inputElement = document.createElement('select');
+                    inputElement.className = 'form-control';
+                    inputElement.setAttribute('data-field-type', 'dropdown');
+
+                    var defaultOption = document.createElement('option');
+                    defaultOption.value = '';
+                    defaultOption.textContent = 'Select an option';
+                    inputElement.appendChild(defaultOption);
+
+                    var options = ['Matric', 'Intermediate', 'Bachelor', 'Master', 'PhD'];
+
+                    for (var i = 0; i < options.length; i++) {
+                        var option = document.createElement('option');
+                        option.value = options[i];
+                        option.textContent = options[i];
+                        inputElement.appendChild(option);
+                    }
+                    fieldLabel.textContent = 'Dropdown ' + fieldCount;
+                    break;
+            }
+
+            inputElement.required = true;
+            inputElement.id = 'input-' + fieldCount;
+
+            fieldHeader.appendChild(fieldLabel);
+            fieldHeader.appendChild(removeButton);
+            fieldContainer.appendChild(fieldHeader);
+            fieldContainer.appendChild(inputElement);
+
+            var dynamicForm = document.getElementById('dynamicForm');
+            var placeholder = dynamicForm.querySelector('.text-muted');
+            if (placeholder) dynamicForm.removeChild(placeholder);
+            dynamicForm.appendChild(fieldContainer);
+        }
+
+        function validateForm() {
+            try {
+                clearValidation();
+                var dynamicForm = document.getElementById('dynamicForm');
+                var fields = dynamicForm.querySelectorAll('[data-field-type]');
+                var isValid = true, errorMessages = [];
+
+                if (fields.length === 0) throw new Error('Please add at least one field');
+
+                for (var i = 0; i < fields.length; i++) {
+                    var field = fields[i];
+                    var fieldType = field.getAttribute('data-field-type');
+                    var value = field.value.trim();
+                    var fieldContainer = field.parentNode;
+
+                    switch (fieldType) {
+                        case 'text':
+                            if (value === '') {
+                                markFieldInvalid(fieldContainer, field);
+                                errorMessages.push('Text field cannot be empty');
+                                isValid = false;
+                            }
+                            break;
+                        case 'email':
+                            if (value === '') {
+                                markFieldInvalid(fieldContainer, field);
+                                errorMessages.push('Email cannot be empty');
+                                isValid = false;
+                            } else if (!isValidEmail(value)) {
+                                markFieldInvalid(fieldContainer, field);
+                                errorMessages.push('Invalid email format');
+                                isValid = false;
+                            }
+                            break;
+                        case 'dropdown':
+                            if (value === '') {
+                                markFieldInvalid(fieldContainer, field);
+                                errorMessages.push('Dropdown must have a selection');
+                                isValid = false;
+                            }
+                            break;
+                    }
+                }
+
+                var resultsDiv = document.getElementById('validationResults');
+                resultsDiv.innerHTML = '';
+                if (isValid) {
+                    resultsDiv.innerHTML = '<div class="alert alert-success">Form submitted successfully!</div>';
+                    alert('Form submitted successfully!');
+                } else {
+                    var errorHtml = '<div class="alert alert-danger"><ul>';
+                    for (var j = 0; j < errorMessages.length; j++) {
+                        errorHtml += '<li>' + errorMessages[j] + '</li>';
+                    }
+                    errorHtml += '</ul></div>';
+                    resultsDiv.innerHTML = errorHtml;
+                }
+            } catch (e) {
+                console.error(e.message);
+            }
+        }
+
+        function isValidEmail(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+
+        function markFieldInvalid(container, field) {
+            container.classList.add('invalid-field');
+            field.style.borderColor = '#dc3545';
+        }
+
+        function clearValidation() {
+            var fields = document.querySelectorAll('.form-field');
+            for (var i = 0; i < fields.length; i++) fields[i].classList.remove('invalid-field');
+            var inputs = document.querySelectorAll('.form-control');
+            for (var j = 0; j < inputs.length; j++) inputs[j].style.borderColor = '';
+            document.getElementById('validationResults').innerHTML = '';
+        }
+
+        function resetForm() {
+            if (confirm('Are you sure you want to reset the form?')) {
+                document.getElementById('dynamicForm').innerHTML = '<p class="text-muted text-center">Your form fields will appear here</p>';
+                document.getElementById('validationResults').innerHTML = '';
+                fieldCount = 0;
+            }
+        }
+    </script>
+</body>
+
+</html>

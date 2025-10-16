@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Expense Tracker</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            background-color: #f8f9fa;
+            padding: 20px;
+        }
+        .dashboard {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        .card {
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+            border: none;
+        }
+        .total-expenses {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #dc3545;
+        }
+        .delete-btn {
+            background: none;
+            border: none;
+            color: #dc3545;
+            cursor: pointer;
+        }
+        .filter-section {
+            background-color: #e9ecef;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body onload="initApp();">
+    <div class="dashboard">
+        <div class="text-center mb-4">
+            <h1 class="display-4">Expense Tracker</h1>
+            <p class="lead">Track today, save tomorrow</p>
+        </div>
+
+        <div class="row">
+            <!-- LEFT SIDE (Form + Filter) -->
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Add New Expense</h5>
+                    </div>
+                    <div class="card-body">
+                        <form name="expenseForm" onsubmit="addExpense(); return false;" autocomplete="off">
+                            <div class="mb-3">
+                                <label for="description" class="form-label">Description</label>
+                                <input type="text" class="form-control" id="description" name="description" placeholder="Enter description" autocomplete="off">
+                            </div>
+                            <div class="mb-3">
+                                <label for="amount" class="form-label">Amount (PKR)</label>
+                                <input type="number" class="form-control" id="amount" name="amount" placeholder="0.00" step="0.01" autocomplete="off">
+                            </div>
+                            <div class="mb-3">
+                                <label for="category" class="form-label">Category</label>
+                                <select class="form-select" id="category" name="category" autocomplete="off">
+                                    <option value="">Select Category</option>
+                                    <option value="Food">Food</option>
+                                    <option value="Transport">Transport</option>
+                                    <option value="Entertainment">Entertainment</option>
+                                    <option value="Utilities">Utilities</option>
+                                    <option value="Shopping">Shopping</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Add</button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="filter-section">
+                    <h6>Filter by Category</h6>
+                    <select class="form-select" id="categoryFilter" onchange="filterExpenses()" autocomplete="off">
+                        <option value="all">All Categories</option>
+                        <option value="Food">Food</option>
+                        <option value="Transport">Transport</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Utilities">Utilities</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- CENTER (Summary + Table) -->
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0">Total Expenses</h5>
+                    </div>
+                    <div class="card-body text-center">
+                        <div class="total-expenses" id="totalExpenses">$0.00</div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">Expense History</h5>
+                        <button class="btn btn-danger btn-sm" onclick="resetAll()">Reset All</button>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Description</th>
+                                        <th>Amount</th>
+                                        <th>Category</th>
+                                        <th>Date</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="expenseTable"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<script>
+    function Expense(desc, amount, category) {
+        this.desc = desc;
+        this.amount = parseFloat(amount);
+        this.category = category;
+        this.date = new Date().toLocaleDateString();
+        this.id = Date.now();
+    }
+
+    var expenses = [];
+    var filteredExpenses = [];
+
+    function initApp() {
+        updateExpenseTable();
+        updateTotalExpenses();
+    }
+
+    function addExpense() {
+        try {
+            var description = document.expenseForm.description.value.trim();
+            var amount = document.expenseForm.amount.value;
+            var category = document.expenseForm.category.value;
+
+            if (!description) throw new Error('Please enter a description');
+            if (!amount || isNaN(amount) || parseFloat(amount) <= 0) throw new Error('Please enter a valid amount');
+            if (!category) throw new Error('Please select a category');
+
+            var newExpense = new Expense(description, amount, category);
+            expenses.push(newExpense);
+            updateExpenseTable();
+            updateTotalExpenses();
+            document.expenseForm.reset();
+        } catch (error) {
+            alert('Error: ' + error.message);
+        }
+    }
+
+function updateExpenseTable() {
+    var displayExpenses = filteredExpenses.length > 0 ? filteredExpenses : expenses;
+    var expenseTable = document.getElementById('expenseTable');
+    expenseTable.innerHTML = '';
+    if (displayExpenses.length === 0) {
+        expenseTable.innerHTML = '<tr><td colspan="5" class="text-center text-muted">No expenses found</td></tr>';
+        return;
+    }
+    for (var i = 0; i < displayExpenses.length; i++) {
+        var expense = displayExpenses[i];
+        var row = document.createElement('tr');
+        row.innerHTML = `
+            <td>${expense.desc}</td>
+            <td>PKR ${expense.amount.toFixed(2)}</td>
+            <td><span class="badge bg-secondary">${expense.category}</span></td>
+            <td>${expense.date}</td>
+            <td><button class="delete-btn" onclick="deleteExpense(${expense.id})">Delete</button></td>
+        `;
+        expenseTable.appendChild(row);
+    }
+}
+
+
+    function deleteExpense(expenseId) {
+        if (confirm('Are you sure you want to delete this expense?')) {
+            expenses = expenses.filter(e => e.id !== expenseId);
+            updateExpenseTable();
+            updateTotalExpenses();
+            if (filteredExpenses.length > 0) filterExpenses();
+        }
+    }
+
+    function updateTotalExpenses() {
+        var total = expenses.reduce((sum, e) => sum + e.amount, 0);
+        document.getElementById('totalExpenses').textContent = 'Rs ' + total.toFixed(2);
+    }
+
+    function filterExpenses() {
+        var selectedCategory = document.getElementById('categoryFilter').value;
+        filteredExpenses = selectedCategory === 'all'
+            ? []
+            : expenses.filter(e => e.category === selectedCategory);
+        updateExpenseTable();
+    }
+
+    function resetAll() {
+        if (confirm('Are you sure you want to reset all expenses? This action cannot be undone.')) {
+            expenses = [];
+            filteredExpenses = [];
+            document.getElementById('categoryFilter').value = 'all';
+            updateExpenseTable();
+            updateTotalExpenses();
+        }
+    }
+</script>
+</body>
+</html>
